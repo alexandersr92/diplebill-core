@@ -111,6 +111,11 @@ export interface IInvoice {
 export interface IInvoices extends IInvoice {
     id: string;
     invoice_status?: 'draft' | 'proforma' | 'completed' | 'credit' | 'canceled' | string;
+    invoice_type?: string;
+    proforma_id?: string | null;
+    converted_invoice_id?: string | null;
+    converted_at?: string | null;
+    version?: number;
     total_items?: number;
     client?: IInvoiceClient;
 }

@@ -192,12 +192,21 @@ export interface ISingleInvoice extends IInvoiceBase {
 export interface IGetSingleInvoiceResponse {
     data: ISingleInvoice;
 }
+/** Totales del conjunto filtrado completo, independientes de la página. */
+export interface IInvoiceListSummary {
+    valid_count: number;
+    valid_amount: number | string;
+    canceled_count: number;
+    canceled_amount: number | string;
+    currency: string;
+}
 export interface IReplaceInvoiceResponse {
     message: string;
     invoice: ISingleInvoice;
 }
 export interface IGetInvoiceResponse {
     data: ISingleInvoice[];
+    summary?: IInvoiceListSummary;
     meta: {
         last_page: number;
         per_page: number;

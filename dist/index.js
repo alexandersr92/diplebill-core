@@ -26,10 +26,13 @@ __export(index_exports, {
   PAPER_SIZES: () => PAPER_SIZES,
   PAPER_SIZE_LIST: () => PAPER_SIZE_LIST,
   PAYMENT_METHODS: () => PAYMENT_METHODS,
+  PRICE_COST_PERMISSIONS: () => PRICE_COST_PERMISSIONS,
   SELL_TYPES: () => SELL_TYPES,
   buildRenderContext: () => buildRenderContext,
   calculateTotalDiscount: () => calculateTotalDiscount,
   checkSimilarity: () => checkSimilarity,
+  createDipleBillExpenseApi: () => createDipleBillExpenseApi,
+  createDipleBillPricingApi: () => createDipleBillPricingApi,
   currencyFormatter: () => currencyFormatter,
   currencyFormatterWithoutSym: () => currencyFormatterWithoutSym,
   defaultTemplate: () => defaultTemplate,
@@ -679,6 +682,59 @@ var defaultTemplate = (documentType = "invoice", paperSize = "80mm") => {
     }
   };
 };
+
+// src/services/http.ts
+var encodeResourceId = (id) => encodeURIComponent(id);
+function apiPath(options) {
+  const prefix = options?.versionPrefix ?? "/v1";
+  return (resource) => prefix + resource;
+}
+
+// src/services/pricing.ts
+var PRICE_COST_PERMISSIONS = {
+  view: "product.cost.view",
+  update: "product.cost.update"
+};
+function createDipleBillPricingApi(client, options) {
+  const path = apiPath(options);
+  const pricePath = (productId) => path("/prices/" + encodeResourceId(productId));
+  const tierPath = (tierId) => path("/wholesale-tiers/" + encodeResourceId(tierId));
+  return {
+    listPrices: (params, signal) => client.get(path("/prices"), { params, signal }).then(({ data }) => data),
+    updateLocation: (productId, input) => client.put(pricePath(productId) + "/location", input).then(({ data }) => data),
+    priceHistory: (productId, signal) => client.get(pricePath(productId) + "/history", { signal }).then(({ data }) => data.data),
+    previewBulkEdit: (input, signal) => client.post(path("/prices/bulk/preview"), input, { signal }).then(({ data }) => data.data),
+    applyBulkEdit: (input) => client.post(path("/prices/bulk/apply"), input).then(({ data }) => data.data),
+    listWholesaleTiers: (signal) => client.get(path("/wholesale-tiers"), { signal }).then(({ data }) => data.data),
+    createWholesaleTier: (input) => client.post(path("/wholesale-tiers"), input).then(({ data }) => data.data),
+    updateWholesaleTier: (tierId, input) => client.put(tierPath(tierId), input).then(({ data }) => data.data),
+    deactivateWholesaleTier: (tierId) => client.delete(tierPath(tierId)).then(({ data }) => data),
+    listWholesaleRules: (tierId, signal) => client.get(tierPath(tierId) + "/rules", { signal }).then(({ data }) => data.data),
+    saveWholesaleRule: (tierId, productId, input) => client.put(tierPath(tierId) + "/rules/" + encodeResourceId(productId), input).then(({ data }) => data.data),
+    assignWholesaleTier: (id, input) => client.patch(path("/clients/" + encodeResourceId(id) + "/wholesale-tier"), input).then(({ data }) => data.data),
+    quote: (input, signal) => client.post(path("/invoices/quote"), input, { signal }).then(({ data }) => data.data)
+  };
+}
+
+// src/services/expenses.ts
+function createDipleBillExpenseApi(client, options) {
+  const path = apiPath(options);
+  const documentPath = (id) => path("/expenses/" + encodeResourceId(id));
+  const categoryPath = (id) => path("/expense-categories/" + encodeResourceId(id));
+  return {
+    list: (params, signal) => client.get(path("/expenses"), { params, signal }).then(({ data }) => data),
+    get: (id, signal) => client.get(documentPath(id), { signal }).then(({ data }) => data),
+    create: (input) => client.post(path("/expenses"), input).then(({ data }) => data),
+    update: (id, input) => client.put(documentPath(id), input).then(({ data }) => data),
+    recordPayment: (id, input) => client.post(documentPath(id) + "/payments", input).then(({ data }) => data),
+    cancel: (id) => client.post(documentPath(id) + "/cancel").then(({ data }) => data),
+    listCategories: (signal) => client.get(path("/expense-categories"), { signal }).then(({ data }) => data),
+    createCategory: (input) => client.post(path("/expense-categories"), input).then(({ data }) => data),
+    updateCategory: (id, input) => client.put(categoryPath(id), input).then(({ data }) => data),
+    removeCategory: (id) => client.delete(categoryPath(id)).then(({ data }) => data),
+    financialReport: (params, signal) => client.get(path("/financial-reports"), { params, signal }).then(({ data }) => data)
+  };
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   COMMON_STYLE_FIELDS,
@@ -687,10 +743,13 @@ var defaultTemplate = (documentType = "invoice", paperSize = "80mm") => {
   PAPER_SIZES,
   PAPER_SIZE_LIST,
   PAYMENT_METHODS,
+  PRICE_COST_PERMISSIONS,
   SELL_TYPES,
   buildRenderContext,
   calculateTotalDiscount,
   checkSimilarity,
+  createDipleBillExpenseApi,
+  createDipleBillPricingApi,
   currencyFormatter,
   currencyFormatterWithoutSym,
   defaultTemplate,

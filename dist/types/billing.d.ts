@@ -1,5 +1,6 @@
 import { ICategory } from './categories';
 import { IBrand } from './brands';
+import type { IAppliedLocationPricing, Money } from './location-pricing';
 export declare const SELL_TYPES: {
     CREDITO: string;
     CONTADO: string;
@@ -16,16 +17,22 @@ export interface IPromotionSummary {
     name: string;
     type: PromotionType;
 }
-export interface IPricingSnapshot {
-    name: string;
-    type: PromotionType;
+export interface IPricingSnapshot extends IAppliedLocationPricing {
+    /** Promotion data are present only when the sale applied a promotion. */
+    name?: string;
+    type?: PromotionType;
     value?: number | string | null;
     buy_quantity?: number | string | null;
     reward_quantity?: number | string | null;
     reward_product_id?: string | null;
+    buy_product_id?: string | null;
     promotion_discount?: number;
+    version?: number;
+    wholesale_rule_id?: string | null;
+    unit_cost?: Money | null;
+    unit_price?: Money;
 }
-export interface IPromotionQuoteItem {
+export interface IPromotionQuoteItem extends IAppliedLocationPricing {
     item_type: InvoiceItemType;
     product_id: string | null;
     product_name?: string | null;
@@ -47,6 +54,7 @@ export interface IPromotionQuoteResponse {
         items: IPromotionQuoteItem[];
         total: number;
         discount: number;
+        expected_total?: number;
     };
 }
 export interface IGetBillingProducts {
@@ -59,7 +67,7 @@ export interface ITag {
     id: string;
     name: string;
 }
-export interface IProducts {
+export interface IProducts extends Pick<IAppliedLocationPricing, 'price_source' | 'cost_source'> {
     id: string;
     product_id: string;
     sku: string;
@@ -85,8 +93,11 @@ export interface IInventoryInProduct {
     quantity: number;
     inventory_id: string;
     inventory_name: string;
+    store_id?: string | null;
+    price?: Money | null;
+    cost?: Money | null;
 }
-export interface IInvoiceProduct extends Omit<Partial<IProducts>, 'product_id'> {
+export interface IInvoiceProduct extends Omit<Partial<IProducts>, 'product_id'>, IAppliedLocationPricing {
     id: string;
     name: string;
     item_type?: InvoiceItemType;
@@ -164,7 +175,7 @@ export interface IInvoices extends IInvoice {
     total_items?: number;
     client?: IInvoiceClient;
 }
-export interface IInvoiceProducts {
+export interface IInvoiceProducts extends IAppliedLocationPricing {
     item_type?: InvoiceItemType;
     description?: string | null;
     product_id?: string | null;
@@ -205,6 +216,7 @@ export interface IInvoiceClient {
     zip: null | string;
     status: string;
     wholesaler: number;
+    wholesale_tier_id?: string | null;
     notes: string;
 }
 export interface ISingleInvoice extends IInvoiceBase {
@@ -218,7 +230,7 @@ export interface ISingleInvoice extends IInvoiceBase {
     seller_id?: string | null;
     seller?: string | null;
     client_cedula_ruc?: string | null;
-    invoice_details: {
+    invoice_details: (IAppliedLocationPricing & {
         id: string;
         item_type?: InvoiceItemType;
         description?: string | null;
@@ -238,7 +250,7 @@ export interface ISingleInvoice extends IInvoiceBase {
         price_tier?: PriceTier;
         promotion_id?: string | null;
         pricing_snapshot?: IPricingSnapshot | null;
-    }[];
+    })[];
 }
 export interface IGetSingleInvoiceResponse {
     data: ISingleInvoice;

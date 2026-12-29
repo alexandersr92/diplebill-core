@@ -124,3 +124,39 @@ export interface IPriceChangeHistory {
     } | null;
     created_at: string;
 }
+export type PriceBulkField = 'price' | 'cost';
+export type PriceBulkOperation = 'set' | 'increase_percent' | 'decrease_percent' | 'inherit';
+type PriceBulkEdit = {
+    operation: Exclude<PriceBulkOperation, 'inherit'>;
+    value: number;
+} | {
+    operation: 'inherit';
+    value?: never;
+};
+export type IPriceBulkPreviewInput = PricingScope & PriceBulkEdit & {
+    product_ids?: string[];
+    search?: string;
+    field: PriceBulkField;
+    overwrite_local: boolean;
+};
+export type IPriceBulkApplyInput = IPriceBulkPreviewInput & {
+    preview_token: string;
+};
+export interface IPriceBulkPreviewRow {
+    product_id: string;
+    location: string;
+    scope: PricingScope['scope'];
+    before: Money | null;
+    after: Money | null;
+}
+export interface IPriceBulkPreviewResponse {
+    preview_token: string;
+    affected_count: number;
+    overridden_count: number;
+    rows: IPriceBulkPreviewRow[];
+}
+export interface IPriceBulkApplyResponse {
+    updated_count: number;
+    rejected_count: number;
+}
+export {};

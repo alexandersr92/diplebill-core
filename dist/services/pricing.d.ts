@@ -1,9 +1,70 @@
-import type { ILocationQuoteInput, IPaginatedResourceResponse, IPriceManagementQuery, IPriceManagementRow, IWholesaleTier, IWholesaleTierAssignmentInput } from '../types';
+import type { ILocationPriceInput, ILocationQuoteInput, IPaginatedResourceResponse, IPriceBulkApplyInput, IPriceBulkApplyResponse, IPriceBulkPreviewInput, IPriceBulkPreviewResponse, IPriceChangeHistory, IPriceManagementQuery, IPriceManagementRow, IWholesaleRule, IWholesaleRuleInput, IWholesaleTier, IWholesaleTierInput, IWholesaleTierAssignmentInput } from '../types';
 import { type IDipleBillHttpClient } from './http';
+export declare const PRICE_COST_PERMISSIONS: {
+    readonly view: 'product.cost.view';
+    readonly update: 'product.cost.update';
+};
 /** Paths are relative to the same API base URL configured by Admin/Seller. */
 export declare function createDipleBillPricingApi(client: IDipleBillHttpClient): {
     listPrices: (params?: IPriceManagementQuery, signal?: AbortSignal) => Promise<IPaginatedResourceResponse<IPriceManagementRow>>;
+    updateLocation: (productId: string, input: ILocationPriceInput) => Promise<unknown>;
+    priceHistory: (productId: string, signal?: AbortSignal) => Promise<IPriceChangeHistory[]>;
+    previewBulkEdit: (input: IPriceBulkPreviewInput, signal?: AbortSignal) => Promise<IPriceBulkPreviewResponse>;
+    applyBulkEdit: (input: IPriceBulkApplyInput) => Promise<IPriceBulkApplyResponse>;
     listWholesaleTiers: (signal?: AbortSignal) => Promise<IWholesaleTier[]>;
+    createWholesaleTier: (input: IWholesaleTierInput) => Promise<IWholesaleTier>;
+    updateWholesaleTier: (tierId: string, input: IWholesaleTierInput) => Promise<IWholesaleTier>;
+    deactivateWholesaleTier: (tierId: string) => Promise<unknown>;
+    listWholesaleRules: (tierId: string, signal?: AbortSignal) => Promise<IWholesaleRule[]>;
+    saveWholesaleRule: (tierId: string, productId: string, input: IWholesaleRuleInput) => Promise<({
+        scope: 'global';
+        store_id?: null;
+        inventory_id?: null;
+    } & {
+        type: import("..").WholesaleRuleType;
+        value: import("..").Money;
+    } & {
+        id: string;
+        product_id: string;
+        wholesale_tier_id: string;
+        updated_at?: string;
+    }) | ({
+        scope: 'store';
+        store_id: string;
+        inventory_id?: null;
+    } & {
+        type: import("..").WholesaleRuleType;
+        value: import("..").Money;
+    } & {
+        id: string;
+        product_id: string;
+        wholesale_tier_id: string;
+        updated_at?: string;
+    }) | ({
+        scope: 'inventory';
+        store_id?: null;
+        inventory_id: string;
+    } & {
+        type: import("..").WholesaleRuleType;
+        value: import("..").Money;
+    } & {
+        id: string;
+        product_id: string;
+        wholesale_tier_id: string;
+        updated_at?: string;
+    }) | ({
+        scope: 'store_inventory';
+        store_id: string;
+        inventory_id: string;
+    } & {
+        type: import("..").WholesaleRuleType;
+        value: import("..").Money;
+    } & {
+        id: string;
+        product_id: string;
+        wholesale_tier_id: string;
+        updated_at?: string;
+    })>;
     assignWholesaleTier: (id: string, input: IWholesaleTierAssignmentInput) => Promise<unknown>;
     quote: (input: ILocationQuoteInput, signal?: AbortSignal) => Promise<{
         items: import("..").IPromotionQuoteItem[];

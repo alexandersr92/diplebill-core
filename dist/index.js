@@ -26,6 +26,7 @@ __export(index_exports, {
   PAPER_SIZES: () => PAPER_SIZES,
   PAPER_SIZE_LIST: () => PAPER_SIZE_LIST,
   PAYMENT_METHODS: () => PAYMENT_METHODS,
+  PRICE_COST_PERMISSIONS: () => PRICE_COST_PERMISSIONS,
   SELL_TYPES: () => SELL_TYPES,
   buildRenderContext: () => buildRenderContext,
   calculateTotalDiscount: () => calculateTotalDiscount,
@@ -686,10 +687,25 @@ var defaultTemplate = (documentType = "invoice", paperSize = "80mm") => {
 var encodeResourceId = (id) => encodeURIComponent(id);
 
 // src/services/pricing.ts
+var PRICE_COST_PERMISSIONS = {
+  view: "product.cost.view",
+  update: "product.cost.update"
+};
+var pricePath = (productId) => "/prices/" + encodeResourceId(productId);
+var tierPath = (tierId) => "/wholesale-tiers/" + encodeResourceId(tierId);
 function createDipleBillPricingApi(client) {
   return {
     listPrices: (params, signal) => client.get("/prices", { params, signal }).then(({ data }) => data),
+    updateLocation: (productId, input) => client.put(pricePath(productId) + "/location", input).then(({ data }) => data),
+    priceHistory: (productId, signal) => client.get(pricePath(productId) + "/history", { signal }).then(({ data }) => data.data),
+    previewBulkEdit: (input, signal) => client.post("/prices/bulk/preview", input, { signal }).then(({ data }) => data.data),
+    applyBulkEdit: (input) => client.post("/prices/bulk/apply", input).then(({ data }) => data.data),
     listWholesaleTiers: (signal) => client.get("/wholesale-tiers", { signal }).then(({ data }) => data.data),
+    createWholesaleTier: (input) => client.post("/wholesale-tiers", input).then(({ data }) => data.data),
+    updateWholesaleTier: (tierId, input) => client.put(tierPath(tierId), input).then(({ data }) => data.data),
+    deactivateWholesaleTier: (tierId) => client.delete(tierPath(tierId)).then(({ data }) => data),
+    listWholesaleRules: (tierId, signal) => client.get(tierPath(tierId) + "/rules", { signal }).then(({ data }) => data.data),
+    saveWholesaleRule: (tierId, productId, input) => client.put(tierPath(tierId) + "/rules/" + encodeResourceId(productId), input).then(({ data }) => data.data),
     assignWholesaleTier: (id, input) => client.patch("/clients/" + encodeResourceId(id) + "/wholesale-tier", input).then(({ data }) => data),
     quote: (input, signal) => client.post("/invoices/quote", input, { signal }).then(({ data }) => data.data)
   };
@@ -721,6 +737,7 @@ function createDipleBillExpenseApi(client) {
   PAPER_SIZES,
   PAPER_SIZE_LIST,
   PAYMENT_METHODS,
+  PRICE_COST_PERMISSIONS,
   SELL_TYPES,
   buildRenderContext,
   calculateTotalDiscount,

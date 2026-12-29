@@ -59,3 +59,21 @@ test('server conflicts remain visible to the consuming application', async () =>
   const client = axios.create({ adapter: async () => { throw error; } });
   await assert.rejects(createDipleBillPricingApi(client).quote({ items: [] }), e => e === error);
 });
+
+test('bulk edits apply only the explicit scope and matching preview token', async () => {
+  const preview = { data: { preview_token: 'preview-id', affected_count: 1, overridden_count: 0, rows: [] } };
+  const change = {
+    scope: 'store_inventory', store_id: 'store', inventory_id: 'warehouse', product_ids: ['item'],
+    field: 'price', operation: 'set', value: 110, overwrite_local: false,
+  };
+  const first = mockClient(preview);
+  const result = await createDipleBillPricingApi(first.client).previewBulkEdit(change);
+  assert.deepEqual(result, preview.data);
+  assert.equal(first.requests[0].url, '/prices/bulk/preview');
+  assert.deepEqual(JSON.parse(first.requests[0].data), change);
+  const second = mockClient({ data: { updated_count: 1, rejected_count: 0 } });
+  const apply = { ...change, preview_token: result.preview_token };
+  assert.deepEqual(await createDipleBillPricingApi(second.client).applyBulkEdit(apply), { updated_count: 1, rejected_count: 0 });
+  assert.equal(second.requests[0].url, '/prices/bulk/apply');
+  assert.deepEqual(JSON.parse(second.requests[0].data), apply);
+});

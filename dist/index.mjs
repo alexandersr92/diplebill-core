@@ -626,6 +626,38 @@ var defaultTemplate = (documentType = "invoice", paperSize = "80mm") => {
     }
   };
 };
+
+// src/services/http.ts
+var encodeResourceId = (id) => encodeURIComponent(id);
+
+// src/services/pricing.ts
+function createDipleBillPricingApi(client) {
+  return {
+    listPrices: (params, signal) => client.get("/prices", { params, signal }).then(({ data }) => data),
+    listWholesaleTiers: (signal) => client.get("/wholesale-tiers", { signal }).then(({ data }) => data.data),
+    assignWholesaleTier: (id, input) => client.patch("/clients/" + encodeResourceId(id) + "/wholesale-tier", input).then(({ data }) => data),
+    quote: (input, signal) => client.post("/invoices/quote", input, { signal }).then(({ data }) => data.data)
+  };
+}
+
+// src/services/expenses.ts
+var documentPath = (id) => "/expenses/" + encodeResourceId(id);
+var categoryPath = (id) => "/expense-categories/" + encodeResourceId(id);
+function createDipleBillExpenseApi(client) {
+  return {
+    list: (params, signal) => client.get("/expenses", { params, signal }).then(({ data }) => data),
+    get: (id, signal) => client.get(documentPath(id), { signal }).then(({ data }) => data),
+    create: (input) => client.post("/expenses", input).then(({ data }) => data),
+    update: (id, input) => client.put(documentPath(id), input).then(({ data }) => data),
+    recordPayment: (id, input) => client.post(documentPath(id) + "/payments", input).then(({ data }) => data),
+    cancel: (id) => client.post(documentPath(id) + "/cancel").then(({ data }) => data),
+    listCategories: (signal) => client.get("/expense-categories", { signal }).then(({ data }) => data),
+    createCategory: (input) => client.post("/expense-categories", input).then(({ data }) => data),
+    updateCategory: (id, input) => client.put(categoryPath(id), input).then(({ data }) => data),
+    removeCategory: (id) => client.delete(categoryPath(id)).then(({ data }) => data),
+    financialReport: (params, signal) => client.get("/financial-reports", { params, signal }).then(({ data }) => data)
+  };
+}
 export {
   COMMON_STYLE_FIELDS,
   COMPONENTS,
@@ -637,6 +669,8 @@ export {
   buildRenderContext,
   calculateTotalDiscount,
   checkSimilarity,
+  createDipleBillExpenseApi,
+  createDipleBillPricingApi,
   currencyFormatter,
   currencyFormatterWithoutSym,
   defaultTemplate,

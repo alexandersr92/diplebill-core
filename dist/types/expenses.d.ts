@@ -16,9 +16,19 @@ export interface IExpensePaymentInput {
     reference?: string | null;
     cash_session_id?: string | null;
 }
-export interface IExpensePayment extends IExpensePaymentInput {
+export interface IExpensePayment extends Omit<IExpensePaymentInput, 'cash_session_id'> {
     id: string;
+    expense_id?: string;
+    cash_transaction_id?: string | null;
     created_at?: string;
+}
+export interface IExpenseAllocationInput {
+    store_id: string;
+    amount: Money;
+}
+export interface IExpenseAllocation extends IExpenseAllocationInput {
+    id?: string;
+    expense_id?: string;
 }
 export interface IExpenseInput {
     category_id?: string | null;
@@ -35,6 +45,7 @@ export interface IExpenseInput {
     tax?: Money;
     total: Money;
     notes?: string | null;
+    allocations?: IExpenseAllocationInput[] | null;
 }
 export interface IExpense extends IExpenseInput {
     id: string;
@@ -44,6 +55,7 @@ export interface IExpense extends IExpenseInput {
     status: ExpenseStatus;
     category?: IExpenseCategory | null;
     payments?: IExpensePayment[];
+    allocations?: IExpenseAllocation[];
     created_at?: string;
     updated_at?: string;
 }
@@ -61,8 +73,13 @@ export interface IFinancialReportQuery {
     date_from: string;
     date_to: string;
     store_id?: string;
+    currency?: ExpenseCurrency;
 }
 export interface IFinancialReportSummary {
+    date_from: string;
+    date_to: string;
+    store_id: string | null;
+    currency: ExpenseCurrency;
     sales_gross: Money;
     discounts: Money;
     net_sales: Money;

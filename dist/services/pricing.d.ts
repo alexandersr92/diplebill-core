@@ -1,19 +1,18 @@
-import type { ILocationPriceInput, ILocationQuoteInput, IPaginatedResourceResponse, IPriceBulkApplyInput, IPriceBulkApplyResponse, IPriceBulkPreviewInput, IPriceBulkPreviewResponse, IPriceChangeHistory, IPriceManagementQuery, IPriceManagementRow, IWholesaleRule, IWholesaleRuleInput, IWholesaleTier, IWholesaleTierInput, IWholesaleTierAssignmentInput } from '../types';
-import { type IDipleBillHttpClient } from './http';
+import type { ILocationPriceInput, ILocationQuoteInput, ILaravelPaginatorResponse, IPriceBulkApplyInput, IPriceBulkApplyResponse, IPriceBulkPreviewInput, IPriceBulkPreviewResponse, IPriceChangeHistory, IPriceManagementQuery, IPriceManagementRow, IWholesaleRule, IWholesaleRuleInput, IWholesaleTier, IWholesaleTierInput, IWholesaleTierAssignment, IWholesaleTierAssignmentInput } from '../types';
+import { type IDipleBillApiOptions, type IDipleBillHttpClient } from './http';
 export declare const PRICE_COST_PERMISSIONS: {
     readonly view: 'product.cost.view';
     readonly update: 'product.cost.update';
 };
-/** Paths are relative to the same API base URL configured by Admin/Seller. */
-export declare function createDipleBillPricingApi(client: IDipleBillHttpClient): {
-    listPrices: (params?: IPriceManagementQuery, signal?: AbortSignal) => Promise<IPaginatedResourceResponse<IPriceManagementRow>>;
+export declare function createDipleBillPricingApi(client: IDipleBillHttpClient, options?: IDipleBillApiOptions): {
+    listPrices: (params?: IPriceManagementQuery, signal?: AbortSignal) => Promise<ILaravelPaginatorResponse<IPriceManagementRow>>;
     updateLocation: (productId: string, input: ILocationPriceInput) => Promise<unknown>;
     priceHistory: (productId: string, signal?: AbortSignal) => Promise<IPriceChangeHistory[]>;
     previewBulkEdit: (input: IPriceBulkPreviewInput, signal?: AbortSignal) => Promise<IPriceBulkPreviewResponse>;
     applyBulkEdit: (input: IPriceBulkApplyInput) => Promise<IPriceBulkApplyResponse>;
     listWholesaleTiers: (signal?: AbortSignal) => Promise<IWholesaleTier[]>;
     createWholesaleTier: (input: IWholesaleTierInput) => Promise<IWholesaleTier>;
-    updateWholesaleTier: (tierId: string, input: IWholesaleTierInput) => Promise<IWholesaleTier>;
+    updateWholesaleTier: (tierId: string, input: Partial<IWholesaleTierInput>) => Promise<IWholesaleTier>;
     deactivateWholesaleTier: (tierId: string) => Promise<unknown>;
     listWholesaleRules: (tierId: string, signal?: AbortSignal) => Promise<IWholesaleRule[]>;
     saveWholesaleRule: (tierId: string, productId: string, input: IWholesaleRuleInput) => Promise<({
@@ -65,7 +64,7 @@ export declare function createDipleBillPricingApi(client: IDipleBillHttpClient):
         wholesale_tier_id: string;
         updated_at?: string;
     })>;
-    assignWholesaleTier: (id: string, input: IWholesaleTierAssignmentInput) => Promise<unknown>;
+    assignWholesaleTier: (id: string, input: IWholesaleTierAssignmentInput) => Promise<IWholesaleTierAssignment>;
     quote: (input: ILocationQuoteInput, signal?: AbortSignal) => Promise<{
         items: import("..").IPromotionQuoteItem[];
         total: number;

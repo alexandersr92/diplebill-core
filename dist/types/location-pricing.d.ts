@@ -57,11 +57,16 @@ export interface IAppliedLocationPricing {
     retail_price?: number;
     wholesale_tier_id?: string | null;
     wholesale_tier_name?: string | null;
-    scope?: PricingScope['scope'] | null;
+    location_scope?: PricingScope['scope'] | null;
     price_source?: LocationPriceSource | null;
     cost_source?: LocationPriceSource | null;
 }
-export type IWholesaleTierInput = Pick<IWholesaleTier, 'name' | 'code' | 'is_active'>;
+export type IWholesaleTierInput = Pick<IWholesaleTier, 'name' | 'code'> & Partial<Pick<IWholesaleTier, 'is_active'>>;
+export interface IWholesaleTierAssignment {
+    client_id: string;
+    wholesale_tier_id: string | null;
+    wholesale_tier_name: string | null;
+}
 export type IWholesaleRuleInput = PricingScope & {
     type: WholesaleRuleType;
     value: Money;
@@ -78,9 +83,10 @@ export interface IWholesalePriceCell {
     code: string;
     type: WholesaleRuleType | null;
     value: Money | null;
-    effective_price: Money;
+    effective_price: Money | null;
 }
 export interface IPriceManagementQuery {
+    search?: string;
     q?: string;
     store_id?: string;
     inventory_id?: string;
@@ -112,16 +118,17 @@ export type ILocationPriceInput = PricingScope & {
     cost?: Money | null;
 };
 export interface IPriceChangeHistory {
-    field: 'price' | 'cost' | string;
+    id: string;
+    product_id: string;
+    field: PriceBulkField;
     scope: PricingScope['scope'];
     store_id: string | null;
     inventory_id: string | null;
-    before: Money | null;
-    after: Money | null;
-    actor: string | {
-        id: string;
-        name: string;
-    } | null;
+    old_value: Money | null;
+    new_value: Money | null;
+    user_id: string | null;
+    operation: PriceBulkOperation | 'update';
+    overwrite_local: boolean | number;
     created_at: string;
 }
 export type PriceBulkField = 'price' | 'cost';
@@ -144,10 +151,17 @@ export type IPriceBulkApplyInput = IPriceBulkPreviewInput & {
 };
 export interface IPriceBulkPreviewRow {
     product_id: string;
-    location: string;
-    scope: PricingScope['scope'];
+    name: string;
+    sku: string | null;
+    location: {
+        scope: PricingScope['scope'];
+        store_id: string | null;
+        inventory_id: string | null;
+    };
     before: Money | null;
     after: Money | null;
+    is_override: boolean;
+    overrides_to_overwrite: number;
 }
 export interface IPriceBulkPreviewResponse {
     preview_token: string;

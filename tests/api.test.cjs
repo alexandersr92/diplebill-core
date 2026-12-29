@@ -6,7 +6,7 @@ const { createDipleBillPricingApi, createDipleBillExpenseApi } = require('../dis
 function mockClient(payload) {
   const requests = [];
   const client = axios.create({
-    baseURL: 'https://example.invalid/api/v1',
+    baseURL: 'https://example.invalid/api',
     headers: { 'X-Session-Test': 'authenticated-client' },
     adapter: async config => {
       requests.push(config);
@@ -28,7 +28,7 @@ test('quotes preserve location, date, and session handling and unwrap a Laravel 
   const { signal } = new AbortController();
   assert.deepEqual(await createDipleBillPricingApi(client).quote(options, signal), quote);
   const [request] = requests;
-  assert.equal(request.url, '/invoices/quote');
+  assert.equal(request.url, '/v1/invoices/quote');
   assert.equal(request.method, 'post');
   assert.equal(request.signal, signal);
   assert.equal(request.headers.get('X-Session-Test'), 'authenticated-client');
@@ -36,11 +36,11 @@ test('quotes preserve location, date, and session handling and unwrap a Laravel 
 });
 
 test('list prices carries search/location scope and retains pagination', async () => {
-  const response = { data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0 } };
+  const response = { data: [], current_page: 1, last_page: 1, per_page: 20, total: 0 };
   const { client, requests } = mockClient(response);
-  const filters = { q: 'sku-01', store_id: 'store', inventory_id: 'warehouse', page: 1, per_page: 20 };
+  const filters = { search: 'sku-01', store_id: 'store', inventory_id: 'warehouse', page: 1, per_page: 20 };
   assert.deepEqual(await createDipleBillPricingApi(client).listPrices(filters), response);
-  assert.equal(requests[0].url, '/prices');
+  assert.equal(requests[0].url, '/v1/prices');
   assert.deepEqual(requests[0].params, filters);
 });
 
@@ -49,7 +49,7 @@ test('expenses payment request preserves amount and date and encodes route id', 
   const { client, requests } = mockClient(response);
   const input = { amount: '12.20', payment_date: '2026-12-29', method: 'transfer', reference: 'r' };
   assert.deepEqual(await createDipleBillExpenseApi(client).recordPayment('x/y', input), response);
-  assert.equal(requests[0].url, '/expenses/x%2Fy/payments');
+  assert.equal(requests[0].url, '/v1/expenses/x%2Fy/payments');
   assert.equal(requests[0].method, 'post');
   assert.deepEqual(JSON.parse(requests[0].data), input);
 });
@@ -69,11 +69,35 @@ test('bulk edits apply only the explicit scope and matching preview token', asyn
   const first = mockClient(preview);
   const result = await createDipleBillPricingApi(first.client).previewBulkEdit(change);
   assert.deepEqual(result, preview.data);
-  assert.equal(first.requests[0].url, '/prices/bulk/preview');
+  assert.equal(first.requests[0].url, '/v1/prices/bulk/preview');
   assert.deepEqual(JSON.parse(first.requests[0].data), change);
   const second = mockClient({ data: { updated_count: 1, rejected_count: 0 } });
   const apply = { ...change, preview_token: result.preview_token };
   assert.deepEqual(await createDipleBillPricingApi(second.client).applyBulkEdit(apply), { updated_count: 1, rejected_count: 0 });
-  assert.equal(second.requests[0].url, '/prices/bulk/apply');
+  assert.equal(second.requests[0].url, '/v1/prices/bulk/apply');
   assert.deepEqual(JSON.parse(second.requests[0].data), apply);
+});
+
+test('already-versioned client may suppress the version path', async () => {
+  const { client, requests } = mockClient([]);
+  await createDipleBillExpenseApi(client, { versionPrefix: '' }).listCategories();
+  assert.equal(requests[0].url, '/expense-categories');
+});
+
+test('expense list keeps Laravel paginator metadata at the root', async () => {
+  const paginator = { data: [{ id: 'rent' }], current_page: 2, last_page: 3, per_page: 1, total: 3 };
+  const { client, requests } = mockClient(paginator);
+  const result = await createDipleBillExpenseApi(client).list({ page: 2, search: 'renta' });
+  assert.deepEqual(result, paginator);
+  assert.equal(requests[0].url, '/v1/expenses');
+  assert.deepEqual(requests[0].params, { page: 2, search: 'renta' });
+});
+
+test('financial results use a single requested currency and keep the bare response intact', async () => {
+  const params = { date_from: '2026-12-01', date_to: '2026-12-29', currency: 'USD', store_id: 'store' };
+  const report = { ...params, net_sales: '25.00', cash_collected: '10.00', cash_expenses: '3.00', net_cash: '7.00' };
+  const { client, requests } = mockClient(report);
+  assert.deepEqual(await createDipleBillExpenseApi(client).financialReport(params), report);
+  assert.equal(requests[0].url, '/v1/financial-reports');
+  assert.deepEqual(requests[0].params, params);
 });

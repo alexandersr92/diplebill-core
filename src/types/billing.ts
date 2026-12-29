@@ -30,6 +30,7 @@ export interface IPricingSnapshot extends IAppliedLocationPricing {
   buy_quantity?: number | string | null;
   reward_quantity?: number | string | null;
   reward_product_id?: string | null;
+  buy_product_id?: string | null;
   promotion_discount?: number;
   version?: number;
   wholesale_rule_id?: string | null;

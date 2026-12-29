@@ -21,3 +21,8 @@ export interface IDipleBillHttpClient {
     }>;
 }
 export declare const encodeResourceId: (id: string) => string;
+export interface IDipleBillApiOptions {
+    /** Apps use /api as their Axios base. Set this to an empty string for a base ending in /api/v1. */
+    versionPrefix?: '/v1' | '';
+}
+export declare function apiPath(options?: IDipleBillApiOptions): (resource: string) => string;

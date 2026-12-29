@@ -13,3 +13,13 @@ export interface IDipleBillHttpClient {
 }
 
 export const encodeResourceId = (id: string): string => encodeURIComponent(id);
+
+export interface IDipleBillApiOptions {
+  /** Apps use /api as their Axios base. Set this to an empty string for a base ending in /api/v1. */
+  versionPrefix?: '/v1' | '';
+}
+
+export function apiPath(options?: IDipleBillApiOptions) {
+  const prefix = options?.versionPrefix ?? '/v1';
+  return (resource: string) => prefix + resource;
+}

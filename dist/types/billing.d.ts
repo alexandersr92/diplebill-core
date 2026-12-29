@@ -8,7 +8,47 @@ export declare const PAYMENT_METHODS: {
     EFECTIVO: string;
     TRANSFERENCIA: string;
 };
-export type InvoiceItemType = 'product' | 'free';
+export type InvoiceItemType = 'product' | 'free' | 'gift';
+export type PriceTier = 'retail' | 'wholesale' | 'promotion' | 'gift';
+export type PromotionType = 'percentage' | 'fixed_amount' | 'buy_x_get_x' | 'buy_x_get_y';
+export interface IPromotionSummary {
+    id: string;
+    name: string;
+    type: PromotionType;
+}
+export interface IPricingSnapshot {
+    name: string;
+    type: PromotionType;
+    value?: number | string | null;
+    buy_quantity?: number | string | null;
+    reward_quantity?: number | string | null;
+    reward_product_id?: string | null;
+    promotion_discount?: number;
+}
+export interface IPromotionQuoteItem {
+    item_type: InvoiceItemType;
+    product_id: string | null;
+    product_name?: string | null;
+    sku?: string | null;
+    origin_product_id?: string | null;
+    inventory_id?: string | null;
+    quantity: number;
+    price: number;
+    price_tier: PriceTier;
+    discount: number;
+    total: number;
+    tax: number;
+    grand_total: number;
+    promotion_id?: string | null;
+    pricing_snapshot?: IPricingSnapshot | null;
+}
+export interface IPromotionQuoteResponse {
+    data: {
+        items: IPromotionQuoteItem[];
+        total: number;
+        discount: number;
+    };
+}
 export interface IGetBillingProducts {
     page: number;
     perPage: number;
@@ -29,6 +69,7 @@ export interface IProducts {
     image: string;
     cost: number;
     price: number;
+    wholesale_price?: number | null;
     quantity: number;
     min_stock: number;
     unit_of_measure: string;
@@ -56,6 +97,10 @@ export interface IInvoiceProduct extends Omit<Partial<IProducts>, 'product_id'> 
     inventory_id?: string | null;
     quantity: number;
     price: number;
+    price_tier?: PriceTier;
+    retail_price?: number;
+    promotion_id?: string | null;
+    pricing_snapshot?: IPricingSnapshot | null;
     discount: number;
     total: number;
     tax: number;
@@ -123,6 +168,9 @@ export interface IInvoiceProducts {
     item_type?: InvoiceItemType;
     description?: string | null;
     product_id?: string | null;
+    price_tier?: PriceTier;
+    promotion_id?: string | null;
+    pricing_snapshot?: IPricingSnapshot | null;
     inventory_id?: string | null;
     quantity: number;
     price: number;
@@ -187,6 +235,9 @@ export interface ISingleInvoice extends IInvoiceBase {
         tax?: number;
         grand_total?: number;
         sort_order?: number;
+        price_tier?: PriceTier;
+        promotion_id?: string | null;
+        pricing_snapshot?: IPricingSnapshot | null;
     }[];
 }
 export interface IGetSingleInvoiceResponse {
